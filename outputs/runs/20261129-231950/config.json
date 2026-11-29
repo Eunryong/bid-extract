@@ -8,5 +8,7 @@
   "runs": 3,
   "llamacpp_url": "http://localhost:8080",
   "prompt_hash": "2089c542",
-  "prompt_version": "v4"
+  "prompt_version": "v4",
+  "reasoning_effort": "medium",
+  "reasoning_effort_source": "사용자 확인(서버 설정)"
 }

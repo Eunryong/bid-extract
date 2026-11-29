@@ -12,5 +12,7 @@
   "llamacpp_url": "http://localhost:8080",
   "think": "server",
   "prompt_hash": "2327366b",
-  "prompt_version": "v5"
+  "prompt_version": "v5",
+  "reasoning_effort": "xhigh",
+  "reasoning_effort_source": "사용자 확인(서버 설정)"
 }

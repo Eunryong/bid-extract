@@ -10,5 +10,7 @@
   "think": "on",
   "prompt_hash": "c3bd3984",
   "prompt_version": "v6",
-  "scoring_version": "s8"
+  "scoring_version": "s8",
+  "reasoning_effort": "xhigh",
+  "reasoning_effort_source": "사용자 확인(서버 설정)"
 }

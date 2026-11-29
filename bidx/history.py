@@ -30,8 +30,8 @@ def _setting(meta: dict, cfg: dict) -> tuple[str, str]:
         if think is None:
             ct = cfg.get("think")
             think = ct is True or ct == "on"
-        # thinking을 켠 실행은 모두 reasoning_effort를 보내지 않아 템플릿 기본값 xhigh로 돌았다
-        effort = (meta.get("reasoning_effort") or "xhigh").split("(")[0] if think else None
+        # 단계는 서버 설정이라 응답에 없다. 실행 폴더 config.json의 reasoning_effort(사용자 확인)를 쓴다
+        effort = (cfg.get("reasoning_effort") or "on(단계 미기록)") if think else None
         return (f"로컬 Qwen3.8-27B · T{t:g} · think {effort if think else 'off'}", f"0-{t:05.2f}-{int(think)}")
     name = (meta.get("model") or b).replace("claude-", "Claude ").replace("-5-5", " 5.5")
     order = {"haiku": 1, "sonnet": 2, "opus": 3}

@@ -145,8 +145,9 @@ def call_llamacpp(system: str, user: str, *, url: str, model: str | None = None,
             "think_requested": "server" if think is None else ("on" if think else "off")}
     reasoning = msg.get("reasoning_content")
     meta["thinking"] = bool(reasoning)  # 서버가 생각 과정을 돌려줬는지(서버 설정 기록)
-    # 요청에 reasoning_effort를 넣지 않으므로 Qwen3.8 채팅 템플릿 기본값(xhigh)이 적용된다.
-    meta["reasoning_effort"] = "xhigh(템플릿 기본)" if reasoning else None
+    # 요청에 reasoning_effort를 넣지 않으므로 서버 설정(없으면 Qwen3.8 템플릿 기본 xhigh)을 따른다.
+    # 서버 설정은 응답에 드러나지 않아, 단계는 실행 폴더 config.json의 reasoning_effort로 기록한다.
+    meta["reasoning_effort"] = "서버 설정" if reasoning else None
     if reasoning:
         meta["reasoning_chars"] = len(reasoning)
     out = _parse_json(msg.get("content") or "")

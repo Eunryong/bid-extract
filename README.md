@@ -59,8 +59,9 @@ python3 main.py --backend llamacpp --rescore --from outputs/runs/20261129-193100
 python3 main.py --backend llamacpp@0 llamacpp@0.6 --runs 3
 
 # llama.cpp thinking 켜기/끄기 (생략하면 서버 설정을 따른다)
-# 켜면 reasoning_effort를 따로 보내지 않으므로 Qwen3.8 채팅 템플릿 기본값인 xhigh로 돈다
-# (템플릿이 지원하는 단계: low, medium, xhigh). 지금까지 thinking을 켠 실행은 모두 xhigh다.
+# 켜면 reasoning_effort를 따로 보내지 않으므로 서버 설정을 따른다(서버에 없으면 Qwen3.8 템플릿 기본값 xhigh,
+# 지원 단계: low, medium, xhigh). 서버 설정은 응답에 드러나지 않아 실행 폴더 config.json의 reasoning_effort에 적는다.
+# 지금까지 thinking을 켠 실행: v4(20261129-202514, 20261129-231950)는 medium, v5·v6(20261129-233756, 20261130-002224)는 xhigh.
 python3 main.py --think off
 
 # 채점 없이 추출만
@@ -110,7 +111,7 @@ outputs/
 ### 실행 기록과 채점 파일
 
 - `outputs/runs/<YYYYmmdd-HHMMSS>/` — 실행마다 새 폴더. `config.json`(문서, 백엔드, 회차 수, think, 프롬프트 해시, 시각), 회차별 `<백엔드>_<회차>.json`(meta·추출 결과·모델 원출력 `raw`), 실패 회차의 `.error.log`, 그 실행의 `report.md`·`judgments.csv` 사본, 결과 파일 `results/`.
-- 회차 결과의 `meta`: `backend`, `model`, `seconds`, `input_tokens`(Claude는 캐시 생성·읽기 포함), `output_tokens`, `cost_usd`, `finish_reason`, `prompt_hash`(프롬프트·스키마 SHA-256 앞 8자리), `source_doc`. llama.cpp는 `temperature`, `seed`(회차 번호), `think_requested`(on/off/server), `thinking`(실제로 생각 과정이 돌아왔는지), `reasoning_effort`(thinking이면 `xhigh(템플릿 기본)`), `reasoning_chars`도 남긴다. 생각 과정(`reasoning_content`)은 원출력 `raw._reasoning`에 보존한다.
+- 회차 결과의 `meta`: `backend`, `model`, `seconds`, `input_tokens`(Claude는 캐시 생성·읽기 포함), `output_tokens`, `cost_usd`, `finish_reason`, `prompt_hash`(프롬프트·스키마 SHA-256 앞 8자리), `source_doc`. llama.cpp는 `temperature`, `seed`(회차 번호), `think_requested`(on/off/server), `thinking`(실제로 생각 과정이 돌아왔는지), `reasoning_effort`(thinking이면 `서버 설정` — 실제 단계는 실행 폴더 `config.json`의 `reasoning_effort`), `reasoning_chars`도 남긴다. 생각 과정(`reasoning_content`)은 원출력 `raw._reasoning`에 보존한다.
 - `outputs/compare/report.md` — 회차별(독립 시행) 비교표, 항목별 판정, 회차별 오답 상세.
 - `outputs/compare/judgments.csv` — 정답셋 항목 × 회차마다 정답 문장·예측 문장·짝지은 근거·인용·판정을 나란히(엑셀용 UTF-8 BOM).
 
@@ -168,8 +169,8 @@ python3 -m pytest tests -q
 
 - **상용 모델:** Sonnet·Opus는 v6에서 모델별 3회씩 모두 6회를 측정해 6회 모두 만점(자격 8/8 · 서류 10/10, 오탐 0). Haiku는 점수는 만점이지만 2·3회차에 기관이 요청할 때만 내는 서류(8.다 등록정보 확인 서류, 9.마 증빙자료 — 함정 T8·T10)를 포함했다.
 - **프롬프트 v6의 효과:** v3~v5에서 Opus·Sonnet과 로컬이 반복해서 빠뜨린 D8(계약이행증권, 원문 "필요한 경우 … 제출하여야 합니다")을 모든 설정이 찾았다. 원인은 '특정한 경우에 내는 서류는 포함' 규칙과 '기관이 요청할 때만 내는 서류는 제외' 규칙의 충돌이었고, v6에서 "누가 판단하는지 원문에 적혀 있지 않으면 포함"으로 기준을 분명히 했다. 대신 Haiku와 로컬(think off, T0.6 1회차)이 기관 요청 서류까지 포함하는 쪽으로 넘쳤다.
-- **로컬 thinking:** 끄면 약 3분으로 빠르고 결과가 안정적이지만(T0.6에서도 3회 동일 점수) Q8(입찰 전 납품가능금액 확인)과 D7(동등 이상 입증 자료)을 늘 놓친다. 켜면(템플릿 기본 xhigh) D7을 찾아 서류 만점이 나오고 자격 8/8도 한 번 나왔지만, 시간이 2.5~6배이고 회차마다 점수가 크게 흔들린다(자격 5~8).
-- **인용 바꿔 쓰기:** thinking을 켠 로컬만 인용문을 원문과 다르게 옮겼다("확인이 되지" → "확인되지", 원문 비문 "등)을" → "등)를" 교정, "바라며," → "바랍니다." 끝맺음). v5에서 '원본 그대로' 규칙을 넣은 뒤에도 남았다. 생각 과정과 `text` 칸에는 원문 그대로 옮겼고, 문장 중간에서 짧게 새로 인용할 때만 더 흔한 표현으로 기울었다. thinking을 끈 실행과 Claude는 인용이 모두 원문과 같았다.
+- **로컬 thinking:** 끄면 약 3분으로 빠르고 결과가 안정적이지만(T0.6에서도 3회 동일 점수) Q8(입찰 전 납품가능금액 확인)과 D7(동등 이상 입증 자료)을 늘 놓친다. 켜면(v6은 서버 설정 xhigh) D7을 찾아 서류 만점이 나오고 자격 8/8도 한 번 나왔지만, 시간이 2.5~6배이고 회차마다 점수가 크게 흔들린다(자격 5~8).
+- **인용 바꿔 쓰기:** thinking을 켠 로컬만(v4 medium, v5·v6 xhigh 모두) 인용문을 원문과 다르게 옮겼다("확인이 되지" → "확인되지", 원문 비문 "등)을" → "등)를" 교정, "바라며," → "바랍니다." 끝맺음). v5에서 '원본 그대로' 규칙을 넣은 뒤에도 남았다. 생각 과정과 `text` 칸에는 원문 그대로 옮겼고, 문장 중간에서 짧게 새로 인용할 때만 더 흔한 표현으로 기울었다. thinking을 끈 실행과 Claude는 인용이 모두 원문과 같았다.
 - **temperature:** 로컬 T0은 결정적이라 반복 시행이 정보를 더하지 않는다. T0.6은 think off에서는 거의 흔들리지 않았고, think xhigh에서는 크게 흔들렸다.
 - **로컬 vs 상용:** 가장 좋은 로컬 설정(think xhigh)도 Q8을 대부분 놓치고 인용 바꿔 쓰기가 있어, Sonnet·Opus보다 정확도와 안정성이 낮다. 비용은 0이지만 회당 시간은 상용의 수십 배다.
 
@@ -177,7 +178,7 @@ python3 -m pytest tests -q
 
 1. **인용문을 코드가 채우기:** 모델은 줄 ID만 내고 인용문은 그 줄 원문으로 채우거나, JSON 스키마의 `quote`를 줄 원문 중 하나(enum)로 제한한다. 프롬프트 규칙으로는 바꿔 쓰기가 막히지 않았다.
 2. **제외 규칙에 예시 추가:** "'요청하는 경우', '요청할 수 있다'처럼 기관이 요청한다고 적힌 서류는 제외"를 넣어 Haiku·로컬의 과포함을 줄인다.
-3. **thinking 단계 비교:** `--effort {low,medium,xhigh}` 옵션을 추가해 medium과 xhigh의 시간·점수를 비교한다.
+3. **thinking 단계 비교:** 지금까지 thinking 실행은 v4가 medium, v5·v6이 xhigh라 단계와 프롬프트가 함께 바뀌었다. `--effort {low,medium,xhigh}` 옵션을 추가해 요청에 단계를 직접 넣고, 같은 프롬프트(v6)에서 medium과 xhigh의 시간·점수를 비교한다.
 4. **정답셋 확장:** 지금은 공고문 1건이라 프롬프트를 이 문서에 맞춰 고친 효과(과적합)를 가려낼 수 없다.
 
 ## 한계
@@ -239,8 +240,8 @@ _이 구간은 `main.py`가 채점할 때마다(또는 `python3 -m bidx.history`
 |  | v4 | Claude haiku 5.5 | 3 |
 |  | v4 | Claude sonnet 5.5 | 3 |
 |  | v4 | Claude opus 5.5 | 3 |
-| 20261129-202514 | v4 | 로컬 Qwen3.8-27B · T0 · think xhigh | 3 |
-| 20261129-231950 | v4 | 로컬 Qwen3.8-27B · T0.6 · think xhigh | 2 |
+| 20261129-202514 | v4 | 로컬 Qwen3.8-27B · T0 · think medium | 3 |
+| 20261129-231950 | v4 | 로컬 Qwen3.8-27B · T0.6 · think medium | 2 |
 | 20261129-233756 | v5 | 로컬 Qwen3.8-27B · T0 · think xhigh | 1 |
 |  | v5 | 로컬 Qwen3.8-27B · T0.6 · think xhigh | 2 |
 |  | v5 | Claude haiku 5.5 | 3 |
@@ -265,8 +266,8 @@ _이 구간은 `main.py`가 채점할 때마다(또는 `python3 -m bidx.history`
 | v3 | Claude sonnet 5.5 | 8 · 8 · 8 | 9 · 10 · 9 | 0 · 0 · 0 | 0 · 0 · 0 | 0 · 0 · 0 | D8 / 없음 / D8 | 20261129-191600 |
 | v3 | Claude opus 5.5 | 8 · 8 · 8 | 9 · 9 · 9 | 0 · 0 · 0 | 0 · 0 · 0 | 0 · 0 · 0 | D8 / D8 / D8 | 20261129-191600 |
 | v4 | 로컬 Qwen3.8-27B · T0 · think off | 7 · 7 · 7 | 8 · 8 · 8 | 0 · 0 · 0 | 0 · 0 · 0 | 0 · 0 · 0 | Q8,D7,D8 / Q8,D7,D8 / Q8,D7,D8 | 20261129-193100 |
-| v4 | 로컬 Qwen3.8-27B · T0 · think xhigh | 6 · 6 · 6 | 9 · 9 · 9 | 0 · 0 · 0 | 0 · 0 · 0 | 1 · 1 · 1 | Q8,D8 / Q8,D8 / Q8,D8 | 20261129-202514 |
-| v4 | 로컬 Qwen3.8-27B · T0.6 · think xhigh | 7 · 6 | 9 · 10 | 0 · 0 | 0 · 0 | 2 · 2 | 없음 / 없음 | 20261129-231950 |
+| v4 | 로컬 Qwen3.8-27B · T0 · think medium | 6 · 6 · 6 | 9 · 9 · 9 | 0 · 0 · 0 | 0 · 0 · 0 | 1 · 1 · 1 | Q8,D8 / Q8,D8 / Q8,D8 | 20261129-202514 |
+| v4 | 로컬 Qwen3.8-27B · T0.6 · think medium | 7 · 6 | 9 · 10 | 0 · 0 | 0 · 0 | 2 · 2 | 없음 / 없음 | 20261129-231950 |
 | v4 | Claude haiku 5.5 | 7 · 8 · 8 | 10 · 10 · 10 | 0 · 0 · 0 | 0 · 1 · 1 | 0 · 0 · 0 | Q8 / 없음 / 없음 | 20261129-193100 |
 | v4 | Claude sonnet 5.5 | 8 · 8 · 8 | 10 · 9 · 10 | 0 · 0 · 0 | 0 · 0 · 0 | 0 · 0 · 0 | 없음 / D8 / 없음 | 20261129-193100 |
 | v4 | Claude opus 5.5 | 8 · 8 · 8 | 10 · 9 · 10 | 0 · 0 · 0 | 1 · 0 · 1 | 0 · 0 · 0 | 없음 / D8 / 없음 | 20261129-193100 |
