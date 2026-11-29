@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-11-29T23:37:56+0900",
+  "doc": "(10월) 견적요청 공고문(노트북, 모니터, 태블릿)_(최종).pdf",
+  "backends": [
+    "llamacpp@0",
+    "llamacpp@0.6",
+    "claude:haiku",
+    "claude:sonnet",
+    "claude:opus"
+  ],
+  "runs": 3,
+  "llamacpp_url": "http://localhost:8080",
+  "think": "server",
+  "prompt_hash": "2327366b",
+  "prompt_version": "v5"
+}

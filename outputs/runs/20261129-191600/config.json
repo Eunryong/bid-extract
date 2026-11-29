@@ -1,0 +1,17 @@
+{
+  "started_at": "2026-11-29T19:16",
+  "prompt_hash": "0ff374b9",
+  "doc": "(10월) 견적요청 공고문(노트북, 모니터, 태블릿)_(최종).pdf",
+  "backends": [
+    "llamacpp",
+    "claude:haiku",
+    "claude:sonnet",
+    "claude:opus"
+  ],
+  "runs": 3,
+  "think": false,
+  "llamacpp_url": "http://localhost:8080",
+  "note": "폴더 구조 도입 전 실행을 옮김. 프롬프트 해시 기록 없음. 제출서류 '업체의 상황에 따라 필요한 서류' 줄을 넣기 전 프롬프트.",
+  "prompt_version": "v3",
+  "prompt_hash_reconstructed": true
+}
